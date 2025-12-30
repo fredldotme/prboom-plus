@@ -1,0 +1,116 @@
+name: prboom-plus-beidl
+base: core24
+version: 2.6.66
+grade: stable
+summary: A version of the classic 3D shoot'em'up game Doom
+description: |
+  PrBoom is a version of the classic 3D shoot'em'up game Doom, originally written by id Software.
+  
+  - As this snap only provides a minimal DOOM game engine starting this application requires you to select the desired IWAD or PWAD file to start. You can also manually launch WAD files from your file manager.
+  
+  - PrBoom is a game engine - it provides a program to play Doom levels, but it doesn't include any levels itself. More importantly, you need all the sounds, sprites, and other graphics that make up the Doom environment. So to play PrBoom, you need one of the main Doom data files from id Software - either doom.wad, doom2.wad, tnt.wad or plutonia.wad from one of the commercial Doom games, or the shareware doom1.wad. This file is called the IWAD.
+  
+  - PrBoom also supports playing Doom add-on levels, called "PWADs", which are small extra .wad files which just contain extra levels or other resources. PWADs are ONLY ADD-ONS, you still need the original IWAD that they are designed to work with. In practice, most PWADs on the Internet require doom2.wad (although some work with doom.wad).
+  
+  - Note to snap packagers:
+   Additionally, other snaps can consume its content via a content interface plug and use 'prboom-plus-iwad-launch' to start the engine. Consuming snaps could use following snapcraft.yaml snippet to add the interface.
+   
+  plugs:
+    doom-engine:
+      content: doom-engine
+      interface: content
+      target: $SNAP/doom-engine
+      default-provider: prboom-plus-beidl:doom-engine
+   
+  Within the consuming snap the content would be exposed at "$SNAP/doom-engine", ie:
+    /snap/the-consuming-snap/current/doom-engine
+    /var/lib/snapd/snap/the-consuming-snap/current/doom-engine
+  
+  Under certain circumstances it could be necessary to manually connect the interface, ie:
+    snap connect the-consuming-snap:doom-engine prboom-plus-beidl:doom-engine
+confinement: strict
+
+apps:
+  prboom-plus:
+    command-chain:
+      - bin/gpu-2404-wrapper
+      - bin/envsetup
+    command: bin/prboom-plus-launch
+    extensions: [ gnome ]
+    plugs: [ x11, wayland, desktop, home, opengl, pulseaudio, removable-media, network, joystick ]
+  prboom-plus-game-server:
+    command-chain:
+      - bin/gpu-2404-wrapper
+      - bin/envsetup
+    command: bin/prboom-plus-game-server-launch
+    plugs: [ home, removable-media, network-bind ]
+
+slots:
+  doom-engine:
+    content: doom-engine
+    interface: content
+    read:
+      - $SNAP
+
+plugs:
+  gpu-2404:
+    interface: content
+    target: $SNAP/gpu-2404
+    default-provider: mesa-2404
+
+layout:
+  /usr/share/X11/XErrorDB:
+    symlink: $SNAP/gpu-2404/X11/XErrorDB
+
+parts:
+  prboom-plus:
+    source: prboom2/
+    source-type: local
+    plugin: cmake
+    cmake-parameters:
+      - -DCMAKE_INSTALL_PREFIX=/usr
+    override-build: |
+      craftctl default
+    build-packages:
+      - make
+      - build-essential
+      - libsdl2-dev
+      - libsdl2-image-dev
+      - libsdl2-mixer-dev
+      - libsdl2-net-dev
+      - libpulse-dev
+      - libglu1-mesa-dev
+    stage-packages:
+      - libsdl2-2.0-0
+      - libsdl2-image-2.0-0
+      - libsdl2-mixer-2.0-0
+      - libsdl2-net-2.0-0
+      - libpulse0
+      - libglu1-mesa
+      - libopengl0
+      - zenity
+      - file
+      - libmagic1
+    prime:
+      - usr/
+  wrappers:
+    source: .
+    plugin: dump
+    organize:
+      prboom-plus-launch: bin/prboom-plus-launch
+      prboom-plus-game-server-launch: bin/prboom-plus-game-server-launch
+      envsetup: bin/envsetup
+    prime:
+      - bin/
+    after: [ prboom-plus ]
+  gpu-2404:
+    after: [ wrappers ]
+    source: https://github.com/canonical/gpu-snap.git
+    plugin: dump
+    override-prime: |
+      craftctl default
+      ${CRAFT_PART_SRC}/bin/gpu-2404-cleanup mesa-2404
+      # Workaround for https://bugs.launchpad.net/snapd/+bug/2055273
+      mkdir -p "${CRAFT_PRIME}/gpu-2404"
+    prime:
+      - bin/gpu-2404-wrapper

@@ -1,0 +1,4 @@
+#!/bin/sh
+
+export DOOMWADDIR="${SNAP}/usr/share/prboom-plus/"
+exec "$SNAP/usr/bin/prboom-plus" "$@"

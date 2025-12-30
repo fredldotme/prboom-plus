@@ -1,0 +1,32 @@
+#!/bin/bash
+
+case "${SNAP_ARCH}" in
+	# These are the special cases
+	amd64)
+		SNAP_ARCH_TRIPLET=x86_64-linux-gnu
+	;;
+	armel)
+		SNAP_ARCH_TRIPLET=arm-linux-gnueabi
+	;;
+	armhf)
+		SNAP_ARCH_TRIPLET=arm-linux-gnueabihf
+	;;
+	arm64)
+		SNAP_ARCH_TRIPLET=aarch64-linux-gnu
+	;;
+	ppc64el)
+		SNAP_ARCH_TRIPLET=powerpc64le-linux-gnu
+	;;
+	# Consider rest of them not exceptions
+	s390x \
+	|*)
+		SNAP_ARCH_TRIPLET="${SNAP_ARCH}"-linux-gnu
+	;;
+esac
+
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$SNAP/usr/lib/$SNAP_ARCH_TRIPLET/pulseaudio
+
+mkdir -p $XDG_RUNTIME_DIR
+ln -sf ../$WAYLAND_DISPLAY $XDG_RUNTIME_DIR/$WAYLAND_DISPLAY
+
+exec "$@"
